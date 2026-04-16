@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VelaFi — KYB Risk Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030712;
+            --panel-bg: rgba(15, 23, 42, 0.7);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --card-bg: rgba(15, 23, 42, 0.4);
+            --green: #00D084;
+            --green-glow: rgba(0, 208, 132, 0.3);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-bg: rgba(0, 0, 0, 0.2);
+            --high: #ef4444;
+            --medium: #f59e0b;
+            --low: #10b981;
+            --font-head: 'Plus Jakarta Sans', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --panel-bg: rgba(255, 255, 255, 0.85);
+            --panel-border: rgba(0, 0, 0, 0.1);
+            --card-bg: #ffffff;
+            --green: #00D084;
+            --green-glow: rgba(0, 208, 132, 0.15);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --input-bg: #f1f5f9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-body);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            height: 80px;
+            border-bottom: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            z-index: 100;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            min-width: 250px;
+        }
+
+        .logo-svg {
+            height: 28px;
+            width: auto;
+        }
+
+        .logo-path {
+            fill: #ffffff;
+            transition: fill 0.3s;
+        }
+
+        [data-theme="light"] .logo-path {
+            fill: #000000;
+        }
+
+        .logo-mark {
+            fill: #00D084 !important;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .lang-switcher {
+            display: flex;
+            background: var(--input-bg);
+            padding: 3px;
+            border-radius: 10px;
+            border: 1px solid var(--panel-border);
+        }
+
+        .lang-switcher button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 5px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 800;
+            transition: 0.2s;
+        }
+
+        .lang-switcher button.active {
+            background: var(--green);
+            color: #030712;
+        }
+
+        .theme-toggle {
+            background: var(--input-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            height: 34px;
+            width: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px solid var(--panel-border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-reset:hover {
+            border-color: var(--high);
+            color: var(--high);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        /* SCROLLABLE LAYOUT */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            height: calc(100vh - 80px);
+            position: relative;
+        }
+
+        .flow-panel {
+            overflow-y: auto;
+            padding: 40px;
+            padding-bottom: 120px;
+            scroll-behavior: smooth;
+        }
+
+        .flow-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .flow-panel::-webkit-scrollbar-thumb {
+            background: var(--panel-border);
+            border-radius: 3px;
+        }
+
+        /* STICKY SIDEBAR */
+        .result-panel-wrap {
+            border-left: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            position: relative;
+        }
+
+        .result-panel-sticky {
+            position: sticky;
+            top: 0;
+            padding: 40px 30px;
+            height: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            font-family: var(--font-head);
+            font-size: 11px;
+            color: var(--green);
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--panel-border), transparent);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 32px;
+            transition: 0.3s;
+        }
+
+        [data-theme="light"] .card {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .field {
+            position: relative;
+        }
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 14px 16px;
+            border-radius: 12px;
+            outline: none;
+            transition: 0.2s;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 4px var(--green-glow);
+        }
+
+        /* COMMAND SEARCH */
+        .cmd-trigger {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px dashed var(--panel-border);
+            color: var(--text-muted);
+            padding: 16px;
+            border-radius: 14px;
+            cursor: pointer;
+            text-align: left;
+            transition: 0.2s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .cmd-trigger:hover {
+            border-color: var(--green);
+            color: var(--text-main);
+            background: var(--green-glow);
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .tag {
+            border: 1px solid transparent;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+        .tag.low {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: #10b981;
+            color: #10b981;
+        }
+
+        .tag.med {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: #f59e0b;
+            color: #f59e0b;
+        }
+
+        .tag.high {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .tag .close {
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+        /* RADIO CARDS (Colored Icons) */
+        .radio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+        }
+
+        .radio-card {
+            background: var(--input-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 18px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .radio-card:hover {
+            border-color: var(--green);
+            transform: translateY(-3px);
+        }
+
+        .radio-card.active {
+            border-color: var(--green);
+            background: var(--green-glow);
+            box-shadow: inset 0 0 0 1px var(--green);
+        }
+
+        .radio-card .icon {
+            font-size: 26px;
+            transition: 0.2s;
+        }
+
+        /* No grayscale filter */
+        .radio-card .title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .radio-card.active .title {
+            color: var(--green);
+        }
+
+        /* MODS & SWITCHES */
+        .mod-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px;
+            background: var(--input-bg);
+            border-radius: 16px;
+            border: 1px solid var(--panel-border);
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .mod-row.active {
+            border-color: var(--green);
+            background: var(--green-glow);
+        }
+
+        .mod-info strong {
+            font-family: var(--font-head);
+            font-size: 14px;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .mod-info span {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* SCORE WIDGET */
+        .score-display {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin: 0 auto 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .score-circle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid var(--panel-border);
+            border-top-color: var(--green);
+            transform: rotate(-45deg);
+            transition: 1.5s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .score-val {
+            font-family: var(--font-head);
+            font-size: 72px;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1;
+            letter-spacing: -3px;
+        }
+
+        .score-badge {
+            font-family: var(--font-head);
+            font-size: 11px;
+            font-weight: 800;
+            padding: 6px 16px;
+            border-radius: 100px;
+            margin-top: 14px;
+            border: 1px solid var(--panel-border);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* COLLAPSIBLE BREAKDOWN */
+        .breakdown-toggle {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--panel-border);
+            padding: 10px;
+            border-radius: 10px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-top: 20px;
+            transition: 0.2s;
+        }
+
+        .breakdown-toggle:hover {
+            color: var(--green);
+            border-color: var(--green);
+        }
+
+        .breakdown-content {
+            height: 0;
+            overflow: hidden;
+            transition: 0.3s ease-out;
+            margin-top: 10px;
+            padding-right: 12px;
+        }
+
+        .breakdown-content.open {
+            height: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .bk-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px dotted var(--panel-border);
+            font-size: 11px;
+        }
+
+        .bk-row .bk-name {
+            color: var(--text-muted);
+        }
+
+        .bk-row .bk-math {
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            opacity: 0.6;
+        }
+
+        .bk-row .bk-pts {
+            font-family: var(--font-mono);
+            color: var(--green);
+            font-weight: 800;
+        }
+
+        .print-btn {
+            width: 100%;
+            background: var(--green);
+            color: #030712;
+            border: none;
+            padding: 18px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px var(--green-glow);
+            transition: 0.2s;
+            margin-top: auto;
+        }
+
+        .print-btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+        }
+
+        #cmd-palette {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 7, 18, 0.7);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: start;
+            padding-top: 8vh;
+            z-index: 1000;
+        }
+
+        .cmd-modal {
+            width: 100%;
+            max-width: 680px;
+            background: var(--card-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 24px;
+            box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+        }
+
+        .cmd-input-wrap {
+            display: flex;
+            align-items: center;
+            padding: 28px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        #cmd-input {
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 20px;
+            outline: none;
+            font-family: var(--font-head);
+            font-weight: 600;
+        }
+
+        .cmd-results {
+            max-height: 450px;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .cmd-item {
+            padding: 16px 24px;
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: 0.2s;
+        }
+
+        .cmd-item:hover {
+            background: var(--green-glow);
+        }
+
+        .cmd-item .c-tit {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .cmd-item .c-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            margin-left: auto;
+            font-weight: 800;
+        }
+
+        @media print {
+            body {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo-area">
+            <svg class="logo-svg" viewBox="0 0 535 225" xmlns="http://www.w3.org/2000/svg">
+                <path class="logo-path"
+                    d="M244.99,125c0-9.15-1.72-16.83-5.15-23.05-3.43-6.21-8.17-10.89-14.22-14.06-6.05-3.16-13.04-4.74-21-4.74s-15.12,1.66-21.5,4.99c-6.37,3.32-11.36,8.09-14.95,14.3-3.6,6.21-5.39,13.73-5.39,22.55h-.01s0,3.92,0,3.92c0,8.61,1.72,16,5.15,22.15,3.43,6.15,8.34,10.84,14.71,14.06,6.38,3.21,13.87,4.82,22.48,4.82,10.68,0,19.39-2.42,26.15-7.27,6.76-4.85,10.84-11.52,12.26-20.02h-21.41c-.98,3.16-2.92,5.72-5.8,7.68-2.88,1.96-6.62,2.94-11.19,2.94-5.77,0-10.51-1.88-14.22-5.64-3.71-3.76-5.56-9.18-5.56-16.26h59.66v-6.37h0ZM203.96,99.66c5.56,0,10.03,1.61,13.4,4.82,3.02,2.87,4.69,6.99,5.01,12.34h-36.97c.36-5.09,2.06-9.12,5.08-12.09,3.43-3.38,7.93-5.07,13.49-5.07Z" />
+                <path class="logo-path" d="M253.4,167.99V56.84h22.72v111.15h-22.72Z" />
+                <path class="logo-path"
+                    d="M349.7,91.25c-5.99-5.4-15.25-8.09-26.48-8.09s-20.27,2.51-27.14,7.52c-6.86,5.02-10.56,12.04-11.11,21.09h22.55c.33-4.03,1.75-7.03,4.25-8.99,2.5-1.96,5.72-2.94,10.3-2.94s8.04,1.14,10.38,3.43c2.34,2.29,3.51,5.56,3.51,9.81v2.98l-27.13,5.69c-4.36.88-8.45,2.27-12.26,4.17-3.81,1.91-6.89,4.47-9.23,7.68-2.34,3.21-3.51,7.33-3.51,12.34,0,7.08,2.38,12.86,7.11,17.33,4.74,4.47,11.58,6.7,20.52,6.7h-.02c7.95,0,14.38-1.8,19.29-5.4,2.9-2.13,5.19-4.75,6.86-7.87v11.3h21.09v-54.26c0-9.59-3-17.09-8.99-22.48h0ZM331.31,150.41c-3.1,2.89-7.1,4.34-12.01,4.34-3.7,0-6.73-.9-9.07-2.7-2.34-1.8-3.51-4.39-3.51-7.76,0-2.72.84-4.87,2.53-6.45,1.69-1.58,3.95-2.7,6.79-3.35l19.94-4.95v9.69c0,4.58-1.55,8.31-4.66,11.19h0Z" />
+                <path class="logo-path"
+                    d="M369.03,167.99V56.84h76.33v19.29h-53.13v26.81h51.65v19.12h-51.65v45.93h-23.21,0Z" />
+                <path class="logo-path" d="M478.1,56.84h-24.52v19.29h24.52v-19.29Z" />
+                <path class="logo-path" d="M477.2,89.7h-22.72v78.29h22.72v-78.29Z" />
+                <path class="logo-mark"
+                    d="M120.38,170.12l14.16-24.89-33.4-59.02-15.99-29.37h-28.24l15.99,29.37,47.49,83.91h0Z" />
+                <path class="logo-mark" d="M137.49,76.06h35.31l10.61-19.05h-35.15l-10.77,19.05Z" />
+                <path class="logo-mark" d="M116.09,113.85h35.64l10.61-19.05h-35.48l-10.78,19.05Z" />
+            </svg>
+            <div class="app-title" data-i18n="app_title">Risk Calculator</div>
+        </div>
+        <div class="header-actions">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Switch Theme">
+                <span id="theme-icon">🌙</span>
+            </button>
+            <button class="btn-reset" onclick="location.reload()">
+                <span>⟳</span> Reset
+            </button>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <div class="flow-panel">
+
+            <div class="section-title">01. <span data-i18n="sec1">Context</span></div>
+            <div class="card">
+                <div class="grid-2">
+                    <div class="field">
+                        <label data-i18n="lbl_ent">Entity Name</label>
+                        <input type="text" id="inp-ent" data-ph="ph_ent">
+                    </div>
+                    <div class="field">
+                        <label data-i18n="lbl_ana">Analyst ID</label>
+                        <input type="text" id="inp-ana" data-ph="ph_ana">
+                    </div>
+                </div>
+
+                <div class="field" style="margin-bottom: 24px;">
+                    <label style="margin-bottom:4px" data-i18n="lbl_prod">Product Structure</label>
+                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Select all that apply —
+                        score = avg risk of selected products.</div>
+                    <div class="radio-grid" id="rad-prod">
+                        <div class="radio-card" onclick="toggleProd(this, 'onoff', 100)">
+                            <div class="icon">🔄</div>
+                            <div class="title">On-Off Ramp</div>
+                            <div style="font-size:9px; color:var(--high); font-weight:800; margin-top:2px">HIGH</div>
+                        </div>
+                        <div class="radio-card" onclick="toggleProd(this, 'stable', 69)">
+                            <div class="icon">🪙</div>
+                            <div class="title">Stablecoin</div>
+                            <div style="font-size:9px; color:var(--medium); font-weight:800; margin-top:2px">MED</div>
+                        </div>
+                        <div class="radio-card" onclick="toggleProd(this, 'global', 39)">
+                            <div class="icon">🌍</div>
+                            <div class="title">Global Pay</div>
+                            <div style="font-size:9px; color:var(--low); font-weight:800; margin-top:2px">LOW</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label data-i18n="lbl_vol">Expected Volume (USD)</label>
+                    <div class="radio-grid" id="rad-vol">
+                        <div class="radio-card" onclick="setR(this, 'vol', 'low', 39)">
+                            <div class="icon">🧊</div>
+                            <div class="title">
+                                < $250k</div>
+                                    <div style="font-size:9px; color:var(--low); font-weight:800; margin-top:2px">LOW
+                                    </div>
+                            </div>
+                            <div class="radio-card" onclick="setR(this, 'vol', 'med', 69)">
+                                <div class="icon">🌊</div>
+                                <div class="title">$250k - 2M</div>
+                                <div style="font-size:9px; color:var(--medium); font-weight:800; margin-top:2px">MED
+                                </div>
+                            </div>
+                            <div class="radio-card" onclick="setR(this, 'vol', 'high', 100)">
+                                <div class="icon">🔥</div>
+                                <div class="title">> $2M</div>
+                                <div style="font-size:9px; color:var(--high); font-weight:800; margin-top:2px">HIGH
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">02. <span data-i18n="sec2">Geography & Economy</span></div>
+                <div class="card">
+                    <div class="field" style="margin-bottom: 24px;">
+                        <label data-i18n="lbl_inc">Inc. Jurisdiction</label>
+                        <div class="cmd-trigger" onclick="openCmd('inc')">
+                            <span id="txt-inc" data-i18n="ph_inc">Select registration country...</span>
+                        </div>
+                        <div id="tag-inc" class="tags"></div>
+                    </div>
+                    <div class="field" style="margin-bottom: 24px;">
+                        <label data-i18n="lbl_ops">Ops Jurisdictions</label>
+                        <div class="cmd-trigger" onclick="openCmd('ops')">
+                            <span id="txt-ops-ph" data-i18n="ph_ops">Add operational footprint...</span>
+                        </div>
+                        <div class="tags" id="tags-ops"></div>
+                    </div>
+                    <div class="field">
+                        <label data-i18n="lbl_ciiu">Economic Activity (CIIU)</label>
+                        <div class="cmd-trigger" onclick="openCmd('ciiu')">
+                            <span id="txt-ciiu" data-i18n="ph_ciiu">Search business activity...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">03. <span data-i18n="sec3">Screening</span></div>
+                <div class="card">
+                    <div class="field" style="margin-bottom: 24px;">
+                        <label data-i18n="lbl_ent_scr">Entity Sanctions Screening</label>
+                        <div class="radio-grid" id="rad-esrc">
+                            <div class="radio-card" onclick="setR(this, 'esrc', 'no', 39)">
+                                <div class="icon">✅</div>
+                                <div class="title" data-i18n="opt_no_hits">No Hits</div>
+                                <div style="font-size:9px; color:var(--low); font-weight:800; margin-top:2px">LOW</div>
+                            </div>
+                            <div class="radio-card" style="border-color:var(--high)"
+                                onclick="setR(this, 'esrc', 'BLOCK', 0)">
+                                <div class="icon">🚫</div>
+                                <div class="title" data-i18n="opt_sanctions">Sanctions Hit</div>
+                                <div style="font-size:9px; color:var(--high); font-weight:800; margin-top:2px">BLOCK
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label data-i18n="lbl_stk_scr">Stakeholder Screening</label>
+                        <div class="radio-grid" id="rad-k10">
+                            <div class="radio-card" onclick="setR(this, 'k10', 'no', 39)">
+                                <div class="icon">👥</div>
+                                <div class="title" data-i18n="opt_no_hits">No Hits</div>
+                                <div style="font-size:9px; color:var(--low); font-weight:800; margin-top:2px">LOW</div>
+                            </div>
+                            <div class="radio-card" onclick="setR(this, 'k10', 'pep', 100)">
+                                <div class="icon">📢</div>
+                                <div class="title" data-i18n="opt_pep">PEP / Adverse</div>
+                                <div style="font-size:9px; color:var(--high); font-weight:800; margin-top:2px">HIGH ⚠️
+                                </div>
+                            </div>
+                            <div class="radio-card" style="border-color:var(--high)"
+                                onclick="setR(this, 'k10', 'BLOCK', 0)">
+                                <div class="icon">🛑</div>
+                                <div class="title" data-i18n="opt_sanctions">Sanctions Hit</div>
+                                <div style="font-size:9px; color:var(--high); font-weight:800; margin-top:2px">BLOCK
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">04. <span data-i18n="sec4_factors">Risk Factors</span></div>
+                <div class="card">
+                    <div class="field" style="margin-bottom: 24px;">
+                        <label data-i18n="lbl_k4">Ownership Complexity</label>
+                        <div class="radio-grid" id="rad-k4">
+                            <div class="radio-card" onclick="setR(this, 'k4', '1', 39)">
+                                <div class="icon">👤</div>
+                                <div class="title" data-i18n="opt_k4_1">1 Layer</div>
+                                <div style="font-size:9px; color:var(--low); font-weight:800; margin-top:2px">LOW</div>
+                            </div>
+                            <div class="radio-card" onclick="setR(this, 'k4', '2', 69)">
+                                <div class="icon">👨‍👧‍👦</div>
+                                <div class="title" data-i18n="opt_k4_2">2-5 Layers</div>
+                                <div style="font-size:9px; color:var(--medium); font-weight:800; margin-top:2px">MED
+                                </div>
+                            </div>
+                            <div class="radio-card" title="Auto High Risk" onclick="setR(this, 'k4', '3', 100)">
+                                <div class="icon">🕸️</div>
+                                <div class="title" data-i18n="opt_k4_3">> 5 Layers</div>
+                                <div style="font-size:9px; color:var(--high); font-weight:800; margin-top:2px">HIGH ⚠️
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field" style="margin-bottom: 24px;">
+                        <label data-i18n="lbl_k5">Economic Capacity (SOF)</label>
+                        <div class="radio-grid" id="rad-k5">
+                            <div class="radio-card" onclick="setR(this, 'k5', '1', 39)">
+                                <div class="icon">💰</div>
+                                <div class="title" data-i18n="opt_sof_1">100%+</div>
+                            </div>
+                            <div class="radio-card" onclick="setR(this, 'k5', '2', 100)">
+                                <div class="icon">📉</div>
+                                <div class="title" data-i18n="opt_sof_2">
+                                    < 100%</div>
+                                </div>
+                                <div class="radio-card" onclick="setR(this, 'k5', '3', 100)">
+                                    <div class="icon">🕵️</div>
+                                    <div class="title" data-i18n="opt_sof_3">Third Party ⚠️</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label data-i18n="lbl_k12">AML Compliance Maturity</label>
+                            <div class="radio-grid" id="rad-k12">
+                                <div class="radio-card" onclick="setR(this, 'k12', '1', 39)">
+                                    <div class="icon">👔</div>
+                                    <div class="title" data-i18n="opt_k12_1">Regulated</div>
+                                    <div style="font-size:9px; color:var(--low); font-weight:800; margin-top:2px">LOW
+                                    </div>
+                                </div>
+                                <div class="radio-card" onclick="setR(this, 'k12', '2', 69)">
+                                    <div class="icon">📘</div>
+                                    <div class="title" data-i18n="opt_k12_2">Program In Place</div>
+                                    <div style="font-size:9px; color:var(--medium); font-weight:800; margin-top:2px">MED
+                                    </div>
+                                </div>
+                                <div class="radio-card" onclick="setR(this, 'k12', '3', 100)">
+                                    <div class="icon">❌</div>
+                                    <div class="title" data-i18n="opt_k12_3">No Program</div>
+                                    <div style="font-size:9px; color:var(--high); font-weight:800; margin-top:2px">HIGH
+                                        ⚠️</div>
+                                </div>
+                                <div class="radio-card" onclick="setR(this, 'k12', '4', 39)">
+                                    <div class="icon">⚪</div>
+                                    <div class="title" data-i18n="opt_k12_4">Not Necessary</div>
+                                    <div style="font-size:9px; color:var(--low); font-weight:800; margin-top:2px">LOW
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">05. <span data-i18n="sec5">Modifiers</span></div>
+                    <div class="card">
+                        <div class="mod-row" id="m-kyc" onclick="toggleM(this, 'kyc')">
+                            <div class="mod-info"><strong>KYCaaS Integration</strong><span>No internal compliance →
+                                    escalates one risk tier (LOW→MED or MED→HIGH).</span></div>
+                            <div class="switch"></div>
+                        </div>
+                        <div class="mod-row" id="m-com" onclick="toggleM(this, 'com')">
+                            <div class="mod-info"><strong>Commissioner / Broker</strong><span>Indirect relationship →
+                                    escalates one risk tier (LOW→MED or MED→HIGH).</span></div>
+                            <div class="switch"></div>
+                        </div>
+                        <div class="mod-row" id="m-fi" onclick="toggleAH(this, 'fi')">
+                            <div class="mod-info"><strong>Financial Institution</strong><span>Regulatory classification
+                                    → Auto-High Risk override.</span></div>
+                            <div class="switch"></div>
+                        </div>
+                        <div class="mod-row" id="m-arb" onclick="toggleAH(this, 'arb')">
+                            <div class="mod-info"><strong>Arbitrator</strong><span>Funds intermediation role → Auto-High
+                                    Risk override.</span></div>
+                            <div class="switch"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-panel-wrap">
+                    <div class="result-panel-sticky">
+                        <div class="res-subtitle" data-i18n="res_title">Assessment Hub</div>
+
+                        <div class="score-display">
+                            <div class="score-circle" id="ui-circle"></div>
+                            <div class="score-val" id="ui-score">--</div>
+                            <div class="score-badge" id="ui-badge" data-i18n="res_empty">PENDING</div>
+                        </div>
+
+                        <div style="text-align:center; min-height:40px;">
+                            <div id="ui-msg"
+                                style="font-size:11px; font-weight:600; color:var(--text-muted); line-height:1.4;"
+                                data-i18n="res_empty">Complete inputs to verify.</div>
+                        </div>
+
+                        <button class="breakdown-toggle" onclick="toggleBD()">
+                            <span id="bd-btn-txt" data-i18n="btn_det">Show Detailed Logic</span>
+                        </button>
+                        <div id="ui-breakdown" class="breakdown-content"></div>
+
+                        <button class="print-btn" onclick="printCertificate()" data-i18n="btn_print">Download
+                            Certificate</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cmd-palette">
+                <div class="cmd-modal">
+                    <div class="cmd-input-wrap">
+                        <input type="text" id="cmd-input" placeholder="Search..." autocomplete="off">
+                    </div>
+                    <div class="cmd-results" id="cmd-res"></div>
+                </div>
+            </div>
+
+            <script>
+                const DB_COUNTRIES = { "Suriname": { "score": 37.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Dominican Republic": { "score": 32.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "Mali": { "score": 59.3, "level": 3, "tier": "Medium-High", "blocked": false }, "Mozambique": { "score": 56.8, "level": 3, "tier": "Medium-High", "blocked": false }, "Saint Helena, Ascension and Tristan": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "China": { "score": 62.9, "level": 3, "tier": "Medium-High", "blocked": false }, "Kyrgyzstan": { "score": 35.9, "level": 2, "tier": "Medium-Low", "blocked": false }, "Montenegro": { "score": 52.7, "level": 2, "tier": "Medium", "blocked": false }, "Guernsey": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Italy": { "score": 24.2, "level": 1, "tier": "Lower", "blocked": false }, "Iraq": { "score": 65.7, "level": 3, "tier": "Medium-High", "blocked": false }, "Kuwait": { "score": 44, "level": 2, "tier": "Medium", "blocked": false }, "Cayman Islands": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Lebanon": { "score": 77.8, "level": 3, "tier": "Higher", "blocked": true }, "Myanmar": { "score": 93.6, "level": 3, "tier": "Higher", "blocked": true }, "Benin": { "score": 37.2, "level": 2, "tier": "Medium-Low", "blocked": false }, "Afghanistan": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Somalia": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Mauritius": { "score": 23.8, "level": 1, "tier": "Lower", "blocked": false }, "Nigeria": { "score": 56.1, "level": 3, "tier": "Medium-High", "blocked": false }, "Latvia": { "score": 14, "level": 1, "tier": "Lower", "blocked": false }, "Christmas Island": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Malawi": { "score": 26.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Czech Republic": { "score": 20.9, "level": 1, "tier": "Lower", "blocked": false }, "Bahrain": { "score": 33.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Portugal": { "score": 20.9, "level": 1, "tier": "Lower", "blocked": false }, "Samoa": { "score": 31, "level": 2, "tier": "Medium-Low", "blocked": false }, "Central African Rep": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Ethiopia": { "score": 57.4, "level": 3, "tier": "Medium-High", "blocked": false }, "Sao Tome \u0026 Prin.": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Brunei Darussalam": { "score": 22.3, "level": 1, "tier": "Lower", "blocked": false }, "Tunisia": { "score": 54.1, "level": 2, "tier": "Medium", "blocked": false }, "Hong Kong": { "score": 41.3, "level": 2, "tier": "Medium", "blocked": false }, "Bhutan": { "score": 26.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Nicaragua": { "score": 60.6, "level": 3, "tier": "Medium-High", "blocked": false }, "Serbia": { "score": 55.7, "level": 3, "tier": "Medium-High", "blocked": false }, "Fiji": { "score": 24.1, "level": 1, "tier": "Lower", "blocked": false }, "Tanzania": { "score": 41.8, "level": 2, "tier": "Medium", "blocked": false }, "Israel": { "score": 36.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Mauritania": { "score": 37, "level": 2, "tier": "Medium-Low", "blocked": false }, "Egypt": { "score": 33.3, "level": 2, "tier": "Medium-Low", "blocked": false }, "Guinea": { "score": 60, "level": 3, "tier": "Medium-High", "blocked": false }, "Qatar": { "score": 25.9, "level": 2, "tier": "Medium-Low", "blocked": false }, "India": { "score": 34.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "Brazil": { "score": 33.9, "level": 2, "tier": "Medium-Low", "blocked": false }, "Uganda": { "score": 35, "level": 2, "tier": "Medium-Low", "blocked": false }, "Uzbekistan": { "score": 33.4, "level": 2, "tier": "Medium-Low", "blocked": false }, "Kenya": { "score": 65.1, "level": 3, "tier": "Medium-High", "blocked": false }, "Japan": { "score": 24.1, "level": 1, "tier": "Lower", "blocked": false }, "El Salvador": { "score": 34.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "Eswatini": { "score": 37.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "South Korea": { "score": 23.3, "level": 1, "tier": "Lower", "blocked": false }, "British Indian Ocean Territory": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Canada": { "score": 23.6, "level": 1, "tier": "Lower", "blocked": false }, "Colombia": { "score": 32.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Netherlands": { "score": 23.4, "level": 1, "tier": "Lower", "blocked": false }, "Albania": { "score": 52.8, "level": 2, "tier": "Medium", "blocked": false }, "Haiti": { "score": 85.4, "level": 3, "tier": "Higher", "blocked": true }, "Turkmenistan": { "score": 38.6, "level": 2, "tier": "Medium-Low", "blocked": false }, "Lithuania": { "score": 21.6, "level": 1, "tier": "Lower", "blocked": false }, "Monaco": { "score": 54.8, "level": 2, "tier": "Medium", "blocked": false }, "Angola": { "score": 57.4, "level": 3, "tier": "Medium-High", "blocked": false }, "Saint Bartholemy": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Turkey": { "score": 49.8, "level": 2, "tier": "Medium", "blocked": false }, "Moldova": { "score": 38.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Lao People\u0027s Democratic Republic": { "score": 45, "level": 2, "tier": "Medium", "blocked": false }, "Cape Verde": { "score": 34.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Croatia": { "score": 44.6, "level": 2, "tier": "Medium", "blocked": false }, "Niger": { "score": 61.4, "level": 3, "tier": "Medium-High", "blocked": false }, "Liberia": { "score": 44.4, "level": 2, "tier": "Medium", "blocked": false }, "Solomon Islands": { "score": 37.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Burundi": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Cuba": { "score": 55.6, "level": 3, "tier": "Medium-High", "blocked": false }, "RÃ©union": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Peru": { "score": 32.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Switzerland": { "score": 23.1, "level": 1, "tier": "Lower", "blocked": false }, "Argentina": { "score": 30.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Eritrea": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Austria": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Jamaica": { "score": 31.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Indonesia": { "score": 34.3, "level": 2, "tier": "Medium-Low", "blocked": false }, "Namibia": { "score": 51.2, "level": 2, "tier": "Medium", "blocked": false }, "Rwanda": { "score": 27.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Svalbard and Mayen": { "score": 0, "level": 1, "tier": "Lower", "blocked": false }, "New Caledonia": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Mexico": { "score": 34.3, "level": 2, "tier": "Medium-Low", "blocked": false }, "Mayotte": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Sierra Leone": { "score": 37.4, "level": 2, "tier": "Medium-Low", "blocked": false }, "Maldives": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Cook Islands": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Kazakhstan": { "score": 25.6, "level": 2, "tier": "Medium-Low", "blocked": false }, "Macau": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "St Vincent \u0026 Gren": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Iceland": { "score": 18.1, "level": 1, "tier": "Lower", "blocked": false }, "British Virgin Islands": { "score": 66, "level": 3, "tier": "Medium-High", "blocked": false }, "Bulgaria": { "score": 52, "level": 2, "tier": "Medium", "blocked": false }, "Belgium": { "score": 23.1, "level": 1, "tier": "Lower", "blocked": false }, "Turks \u0026 Caicos": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Ukraine": { "score": 56.3, "level": 3, "tier": "Medium-High", "blocked": false }, "Grenada": { "score": 32, "level": 2, "tier": "Medium-Low", "blocked": false }, "French Polynesia": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "St Kitts \u0026 Nevis": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Finland": { "score": 10.6, "level": 1, "tier": "Lower", "blocked": false }, "Anguilla": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Micronesia": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Gibraltar": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Romania": { "score": 24.3, "level": 1, "tier": "Lower", "blocked": false }, "Djibouti": { "score": 39.3, "level": 2, "tier": "Medium-Low", "blocked": false }, "West Bank (Palestinian Territory, Occupied)": { "score": 33.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "Oman": { "score": 22.4, "level": 1, "tier": "Lower", "blocked": false }, "Martinique": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "North Macedonia": { "score": 44.7, "level": 2, "tier": "Medium", "blocked": false }, "Bonaire, Sint Eustatius and Saba": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Botswana": { "score": 21.9, "level": 1, "tier": "Lower", "blocked": false }, "Chad": { "score": 41.5, "level": 2, "tier": "Medium", "blocked": false }, "Trinidad \u0026 Tobago": { "score": 33.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "United Arab Emirates": { "score": 36.4, "level": 2, "tier": "Medium-Low", "blocked": false }, "Guinea Bissau": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Seychelles": { "score": 31.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Iran, Islamic Republic of": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Bangladesh": { "score": 34.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Norway": { "score": 13.1, "level": 1, "tier": "Lower", "blocked": false }, "Tokelau": { "score": 0, "level": 1, "tier": "Lower", "blocked": false }, "Isle Of Man": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Mongolia": { "score": 24.9, "level": 1, "tier": "Lower", "blocked": false }, "Puerto Rico": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Philippines": { "score": 41.7, "level": 2, "tier": "Medium", "blocked": false }, "American Samoa": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Malaysia": { "score": 34.6, "level": 2, "tier": "Medium-Low", "blocked": false }, "Slovenia": { "score": 42.2, "level": 2, "tier": "Medium", "blocked": false }, "United Kingdom": { "score": 21.6, "level": 1, "tier": "Lower", "blocked": false }, "France": { "score": 21.5, "level": 1, "tier": "Lower", "blocked": false }, "Guatemala": { "score": 56.5, "level": 3, "tier": "Medium-High", "blocked": false }, "Kiribati": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "South Africa": { "score": 46.7, "level": 2, "tier": "Medium", "blocked": false }, "South Sudan": { "score": 86, "level": 3, "tier": "Higher", "blocked": true }, "Antigua and Barbuda": { "score": 28.9, "level": 2, "tier": "Medium-Low", "blocked": false }, "Cambodia": { "score": 38.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Australia": { "score": 22, "level": 1, "tier": "Lower", "blocked": false }, "Senegal": { "score": 33.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "Norfolk Island": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Costa Rica": { "score": 32.4, "level": 2, "tier": "Medium-Low", "blocked": false }, "St Lucia": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Zambia": { "score": 26.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Libya": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "United States": { "score": 24.4, "level": 1, "tier": "Lower", "blocked": false }, "Saint Pierre and Miquelon": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Togo": { "score": 37.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Honduras": { "score": 34.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "Faroe islands": { "score": 0, "level": 1, "tier": "Lower", "blocked": false }, "Algeria": { "score": 65.9, "level": 3, "tier": "Medium-High", "blocked": false }, "French Guiana": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Greece": { "score": 21.5, "level": 1, "tier": "Lower", "blocked": false }, "Slovakia": { "score": 22.8, "level": 1, "tier": "Lower", "blocked": false }, "Tuvalu": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Estonia": { "score": 18.9, "level": 1, "tier": "Lower", "blocked": false }, "Guadeloupe": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Wallis and Futuna": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Panama": { "score": 42.9, "level": 2, "tier": "Medium", "blocked": false }, "Armenia": { "score": 36.4, "level": 2, "tier": "Medium-Low", "blocked": false }, "Cocos (Keeling) Islands": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Gabon": { "score": 41.1, "level": 2, "tier": "Medium", "blocked": false }, "Vietnam": { "score": 65.4, "level": 3, "tier": "Medium-High", "blocked": false }, "Chile": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Paraguay": { "score": 32.2, "level": 2, "tier": "Medium-Low", "blocked": false }, "Belize": { "score": 29.2, "level": 2, "tier": "Medium-Low", "blocked": false }, "Jersey": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Zimbabwe": { "score": 58.5, "level": 3, "tier": "Medium-High", "blocked": false }, "North Korea": { "score": 100, "level": 3, "tier": "Higher", "blocked": true }, "Saint Martin (French part)": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "St Maarten": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Pakistan": { "score": 34.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Comoros": { "score": 38.3, "level": 2, "tier": "Medium-Low", "blocked": false }, "Timor-Leste": { "score": 34.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Guam": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "United States Virgin Islands": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Lesotho": { "score": 36.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Sri Lanka": { "score": 33.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Hungary": { "score": 25.6, "level": 2, "tier": "Medium-Low", "blocked": false }, "Pitcairn": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Congo, the Democratic Republic": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Vanuatu": { "score": 39.9, "level": 2, "tier": "Medium-Low", "blocked": false }, "Aland Islands": { "score": 0, "level": 1, "tier": "Lower", "blocked": false }, "Georgia": { "score": 22.6, "level": 1, "tier": "Lower", "blocked": false }, "Yemen": { "score": 86, "level": 3, "tier": "Higher", "blocked": true }, "Gaza Strip": { "score": 55, "level": 3, "tier": "Medium-High", "blocked": false }, "Burkina Faso": { "score": 47.1, "level": 2, "tier": "Medium", "blocked": false }, "Singapore": { "score": 24.1, "level": 1, "tier": "Lower", "blocked": false }, "Nauru": { "score": 21.1, "level": 1, "tier": "Lower", "blocked": false }, "Thailand": { "score": 35.9, "level": 2, "tier": "Medium-Low", "blocked": false }, "New Zealand": { "score": 13.2, "level": 1, "tier": "Lower", "blocked": false }, "San Marino": { "score": 10.8, "level": 1, "tier": "Lower", "blocked": false }, "Kosovo": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": true }, "Cameroon": { "score": 64.4, "level": 3, "tier": "Medium-High", "blocked": false }, "Congo (Brazzaville)": { "score": 43.5, "level": 2, "tier": "Medium", "blocked": false }, "Uruguay": { "score": 22.3, "level": 1, "tier": "Lower", "blocked": false }, "Cote D\u0027Ivoire": { "score": 55.7, "level": 3, "tier": "Medium-High", "blocked": false }, "Cyprus": { "score": 31.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Madagascar": { "score": 38.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Bolivia": { "score": 54, "level": 2, "tier": "Medium", "blocked": false }, "Syria": { "score": 86, "level": 3, "tier": "Higher", "blocked": true }, "Bermuda": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Jordan": { "score": 32, "level": 2, "tier": "Medium-Low", "blocked": false }, "Belarus": { "score": 57.5, "level": 3, "tier": "Medium-High", "blocked": false }, "Morocco": { "score": 32.6, "level": 2, "tier": "Medium-Low", "blocked": false }, "Sweden": { "score": 12.2, "level": 1, "tier": "Lower", "blocked": false }, "Western Sahara": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Russian Federation": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": true }, "Luxembourg": { "score": 21.4, "level": 1, "tier": "Lower", "blocked": false }, "Vatican City State (Holy See)": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Venezuela": { "score": 83.4, "level": 3, "tier": "Higher", "blocked": false }, "Falkland Islands (Malvinas)": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Azerbaijan": { "score": 41.6, "level": 2, "tier": "Medium", "blocked": false }, "Bahamas": { "score": 32.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "Marshall Islands": { "score": 24.6, "level": 1, "tier": "Lower", "blocked": false }, "Tonga": { "score": 34.8, "level": 2, "tier": "Medium-Low", "blocked": false }, "Ghana": { "score": 33, "level": 2, "tier": "Medium-Low", "blocked": false }, "Guyana": { "score": 33.1, "level": 2, "tier": "Medium-Low", "blocked": false }, "Saudi Arabia": { "score": 28, "level": 2, "tier": "Medium-Low", "blocked": false }, "Aruba": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Dominica": { "score": 29.6, "level": 2, "tier": "Medium-Low", "blocked": false }, "Nepal": { "score": 55.1, "level": 3, "tier": "Medium-High", "blocked": false }, "Andorra": { "score": 19.7, "level": 1, "tier": "Lower", "blocked": false }, "Ecuador": { "score": 32.2, "level": 2, "tier": "Medium-Low", "blocked": false }, "Taiwan": { "score": 30.7, "level": 2, "tier": "Medium-Low", "blocked": false }, "Montserrat": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Poland": { "score": 23.2, "level": 1, "tier": "Lower", "blocked": false }, "Gambia": { "score": 35.2, "level": 2, "tier": "Medium-Low", "blocked": false }, "Denmark": { "score": 11.1, "level": 1, "tier": "Lower", "blocked": false }, "Curacao": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Malta": { "score": 25.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Liechtenstein": { "score": 21.9, "level": 1, "tier": "Lower", "blocked": false }, "Niue": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Spain": { "score": 22.3, "level": 1, "tier": "Lower", "blocked": false }, "Papua New Guinea": { "score": 45.6, "level": 2, "tier": "Medium", "blocked": false }, "Palau": { "score": 22.5, "level": 1, "tier": "Lower", "blocked": false }, "Sudan": { "score": 65, "level": 3, "tier": "Medium-High", "blocked": false }, "Tajikistan": { "score": 37.5, "level": 2, "tier": "Medium-Low", "blocked": false }, "Equatorial Guinea": { "score": 41.4, "level": 2, "tier": "Medium", "blocked": false }, "North Mariana Islands": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false }, "Bosnia-Herzegovina": { "score": 56.9, "level": 3, "tier": "Medium-High", "blocked": false }, "Germany": { "score": 24.9, "level": 1, "tier": "Lower", "blocked": false }, "Barbados": { "score": 32.2, "level": 2, "tier": "Medium-Low", "blocked": false }, "Ireland": { "score": 22.9, "level": 1, "tier": "Lower", "blocked": false }, "Greenland": { "score": 11.2, "level": 1, "tier": "Lower", "blocked": false } };
+                const DB_CIIU = [{ "code": "DNS1", "level": "BLOCK", "desc": "Adult Entertainment" }, { "code": "DNS2", "level": "BLOCK", "desc": "Narcotics and Controlled Substances" }, { "code": "DNS3", "level": "BLOCK", "desc": "Unregulated Gambling" }, { "code": "DNS4", "level": "BLOCK", "desc": "Firearms and Hazardous Materials" }, { "code": "DNS5", "level": "BLOCK", "desc": "Fraudulent Schemes" }, { "code": "DNS6", "level": "BLOCK", "desc": "Piracy" }, { "code": "DNS7", "level": "BLOCK", "desc": "Cash-Intensive Businesses" }, { "code": "DNS8", "level": "BLOCK", "desc": "Illegal Services" }, { "code": "2423", "level": "BLOCK", "desc": "Manufacturing of pharmaceutical products" }, { "code": "2927", "level": "BLOCK", "desc": "Manufacturing of weapons and ammunition" }, { "code": "6599", "level": "BLOCK", "desc": "Other types of financial intermediation nec" }, { "code": "9211", "level": "BLOCK", "desc": "Production and distribution of films and videotapes" }, { "code": "9212", "level": "BLOCK", "desc": "Exhibition of films and videotapes" }, { "code": "9219", "level": "BLOCK", "desc": "Other entertainment activities nec" }, { "code": "9309", "level": "BLOCK", "desc": "Other service activities nec" }, { "code": "1320", "level": "3", "desc": "Extraction of precious metals" }, { "code": "1411", "level": "1", "desc": "Extraction of stone" }, { "code": "5162", "level": "1", "desc": "Wholesale of transport equipment" }, { "code": "6911", "level": "3", "desc": "Legal activities – lawyers" }, { "code": "6912", "level": "3", "desc": "Notary offices" }, { "code": "6920", "level": "3", "desc": "Accounting and auditing" }, { "code": "3692", "level": "3", "desc": "Manufacturing of musical instruments" }, { "code": "5020", "level": "3", "desc": "Maintenance and repair of motor vehicles" }, { "code": "5030", "level": "3", "desc": "Trade of auto parts and accessories for motor vehicles" }, { "code": "6810", "level": "3", "desc": "Real estate – own properties" }, { "code": "6820", "level": "3", "desc": "Real estate agents" }, { "code": "1310", "level": "3", "desc": "Extraction of iron ores" }, { "code": "1330", "level": "3", "desc": "Non-ferrous metal ores" }, { "code": "2720", "level": "3", "desc": "Basic precious metals" }, { "code": "5010", "level": "3", "desc": "Sale of new vehicles" }, { "code": "9900", "level": "3", "desc": "Extraterritorial organizations and bodies" }, { "code": "1010", "level": "3", "desc": "Extraction and agglomeration of hard coal" }, { "code": "6712", "level": "3", "desc": "Stock exchange activities" }, { "code": "6719", "level": "3", "desc": "Auxiliary financial intermediation service activities nec" }, { "code": "5540", "level": "3", "desc": "Bars and taverns" }, { "code": "5252", "level": "3", "desc": "Buy-sell activities with repurchase agreements" }, { "code": "6601", "level": "3", "desc": "General insurance plans" }, { "code": "6720", "level": "3", "desc": "Funds and trusts" }, { "code": "5261", "level": "3", "desc": "Retail trade via mail-order houses" }, { "code": "5251", "level": "3", "desc": "Retail trade of used articles in specialized establishments" }, { "code": "1110", "level": "3", "desc": "Extraction of crude petroleum and natural gas" }, { "code": "6030", "level": "3", "desc": "Road freight transport" }, { "code": "6120", "level": "3", "desc": "River transport" }, { "code": "9301", "level": "3", "desc": "Washing and dry cleaning of textile and fur products" }, { "code": "9191", "level": "3", "desc": "Activities of religious organizations" }, { "code": "9192", "level": "3", "desc": "Activities of political organizations" }, { "code": "9199", "level": "3", "desc": "Activities of other organizations nec" }, { "code": "4520", "level": "3", "desc": "Building construction" }, { "code": "6411", "level": "3", "desc": "National postal activities" }, { "code": "6412", "level": "3", "desc": "Courier activities other than national postal activities" }, { "code": "9221", "level": "3", "desc": "Sports clubs (professional football)" }, { "code": "9302", "level": "3", "desc": "Hairdressing and other beauty treatments" }, { "code": "5510", "level": "3", "desc": "Hotels and motels" }, { "code": "1600", "level": "2", "desc": "Manufacturing of tobacco products" }, { "code": "7120", "level": "2", "desc": "Accounting nec" }, { "code": "7412", "level": "1", "desc": "Accounting" }, { "code": "5530", "level": "2", "desc": "Sale of alcoholic beverages for on-premise consumption" }, { "code": "2421", "level": "2", "desc": "Manufacturing of pesticides and other agrochemical products" }, { "code": "5040", "level": "1", "desc": "Trade" }, { "code": "5234", "level": "1", "desc": "Retail trade of footwear" }, { "code": "5259", "level": "2", "desc": "Other non-established trade" }, { "code": "7492", "level": "2", "desc": "Investigation and security activities" }, { "code": "4510", "level": "2", "desc": "Land preparation" }, { "code": "6592", "level": "2", "desc": "Financial activities of employee funds and solidarity sector associations" }, { "code": "7000", "level": "2", "desc": "Research and development" }, { "code": "7110", "level": "2", "desc": "Legal activities nec" }, { "code": "1551", "level": "2", "desc": "Distilling of alcoholic beverages" }, { "code": "5240", "level": "2", "desc": "Second-hand articles" }, { "code": "5269", "level": "2", "desc": "Other retail trade not carried out in establishments" }, { "code": "5590", "level": "2", "desc": "Other food services" }, { "code": "7493", "level": "2", "desc": "Building and industrial cleaning activities" }, { "code": "9232", "level": "2", "desc": "Museum activities and preservation of historical sites and buildings" }, { "code": "9303", "level": "2", "desc": "Funeral and related activities" }, { "code": "500", "level": "2", "desc": "Fishing" }, { "code": "1120", "level": "1", "desc": "Service activities related to oil and gas extraction" }, { "code": "6593", "level": "2", "desc": "Activities of capitalization companies" }, { "code": "6603", "level": "2", "desc": "Reinsurance plans" }, { "code": "5211", "level": "1", "desc": "Retail trade in non-specialized stores" }, { "code": "5219", "level": "1", "desc": "Retail trade in non-specialized stores" }, { "code": "3610", "level": "2", "desc": "Furniture" }, { "code": "9111", "level": "2", "desc": "Activities of business and employers organizations" }, { "code": "9112", "level": "2", "desc": "Activities of professional organizations" }, { "code": "5110", "level": "2", "desc": "Wholesale trade on commission basis" }, { "code": "5121", "level": "1", "desc": "Wholesale of raw materials" }, { "code": "5122", "level": "2", "desc": "Wholesale of parchment coffee" }, { "code": "5150", "level": "2", "desc": "Wholesale of major machinery" }, { "code": "6303", "level": "2", "desc": "Customs agencies" }, { "code": "6304", "level": "2", "desc": "Other travel agencies" }, { "code": "7130", "level": "2", "desc": "Rental of personal effects and household items nec" }, { "code": "1552", "level": "2", "desc": "Wines" }, { "code": "121", "level": "2", "desc": "Specialized raising of cattle" }, { "code": "4530", "level": "2", "desc": "Construction of civil engineering works" }, { "code": "4540", "level": "2", "desc": "Finishing construction work" }, { "code": "4550", "level": "2", "desc": "Rental of construction equipment" }, { "code": "2411", "level": "1", "desc": "Manufacturing of basic chemical substances" }, { "code": "2412", "level": "2", "desc": "Manufacturing of fertilizers and nitrogenous inorganic compounds" }, { "code": "2710", "level": "2", "desc": "Basic iron and steel industries" }, { "code": "1553", "level": "2", "desc": "Beer" }, { "code": "5220", "level": "2", "desc": "Retail food" }, { "code": "5520", "level": "2", "desc": "Camping and other accommodations" }, { "code": "6591", "level": "2", "desc": "Financial leasing" }, { "code": "1020", "level": "2", "desc": "Extraction and agglomeration of lignite" }, { "code": "1030", "level": "2", "desc": "Extraction and agglomeration of peat" }, { "code": "1200", "level": "2", "desc": "Extraction of uranium and thorium ores" }, { "code": "1412", "level": "2", "desc": "Extraction of gypsum and anhydrite" }, { "code": "1421", "level": "2", "desc": "Extraction of minerals for fertilizer and chemical manufacturing" }, { "code": "1422", "level": "2", "desc": "Extraction of halite (salt)" }, { "code": "1429", "level": "2", "desc": "Other minerals nec" }, { "code": "1430", "level": "2", "desc": "Salt" }, { "code": "1490", "level": "2", "desc": "Extraction of other non-metallic minerals nec" }, { "code": "6022", "level": "2", "desc": "Regular collective inter-municipal passenger transport" }, { "code": "130", "level": "2", "desc": "Mixed activity (agricultural and livestock)" }, { "code": "3695", "level": "2", "desc": "Toys" }, { "code": "3710", "level": "2", "desc": "Recycling of metallic waste and scrap" }, { "code": "3720", "level": "2", "desc": "Recycling of non-metallic waste and scrap" }, { "code": "6021", "level": "2", "desc": "Regular collective urban passenger transport" }, { "code": "9120", "level": "2", "desc": "Trade union activities" }, { "code": "2731", "level": "2", "desc": "Casting of iron and steel" }, { "code": "2732", "level": "2", "desc": "Casting of non-ferrous metals" }, { "code": "5131", "level": "2", "desc": "Wholesale of textile products and made-up articles for domestic use" }, { "code": "5139", "level": "2", "desc": "Wholesale of other consumer goods nec" }, { "code": "5141", "level": "2", "desc": "Wholesale of construction materials" }, { "code": "5142", "level": "2", "desc": "Wholesale of paints and related products" }, { "code": "5143", "level": "2", "desc": "Medical devices" }, { "code": "5149", "level": "2", "desc": "Other pharmaceuticals" }, { "code": "5161", "level": "1", "desc": "Wholesale of machinery and equipment for agriculture" }, { "code": "5169", "level": "2", "desc": "Wholesale of machinery and equipment nec" }, { "code": "5190", "level": "2", "desc": "Wholesale of miscellaneous products nec" }, { "code": "6023", "level": "2", "desc": "Regular collective international passenger transport" }, { "code": "6301", "level": "2", "desc": "Cargo handling" }, { "code": "6302", "level": "2", "desc": "Storage and warehousing" }, { "code": "6309", "level": "2", "desc": "Other transport activities" }, { "code": "7140", "level": "2", "desc": "Architecture and engineering" }, { "code": "7190", "level": "2", "desc": "Other business activities" }, { "code": "7210", "level": "2", "desc": "Computer hardware consultants" }, { "code": "7220", "level": "1", "desc": "Software development" }, { "code": "7230", "level": "2", "desc": "Data processing" }, { "code": "7411", "level": "2", "desc": "Legal activities" }, { "code": "7413", "level": "2", "desc": "Market research and public opinion surveys" }, { "code": "7414", "level": "2", "desc": "Business and management consultancy activities" }, { "code": "7430", "level": "2", "desc": "Advertising" }, { "code": "7491", "level": "2", "desc": "Staffing and personnel supply" }, { "code": "7494", "level": "2", "desc": "Photography activities" }, { "code": "7499", "level": "2", "desc": "Other business activities nec" }, { "code": "122", "level": "2", "desc": "Specialized raising of swine" }, { "code": "1810", "level": "1", "desc": "Manufacturing of clothing" }, { "code": "1912", "level": "2", "desc": "Travel articles and bags" }, { "code": "2211", "level": "1", "desc": "Publishing of books" }, { "code": "2212", "level": "1", "desc": "Publishing of newspapers" }, { "code": "2213", "level": "2", "desc": "Music publishing" }, { "code": "2310", "level": "2", "desc": "Manufacturing of coke oven products" }, { "code": "2320", "level": "2", "desc": "Petroleum refining" }, { "code": "2330", "level": "2", "desc": "Processing of nuclear fuel" }, { "code": "2422", "level": "1", "desc": "Manufacturing of paints" }, { "code": "2424", "level": "1", "desc": "Manufacturing of soap" }, { "code": "2429", "level": "2", "desc": "Manufacturing of other chemical products nec" }, { "code": "2430", "level": "2", "desc": "Manufacturing of synthetic and artificial fibers" }, { "code": "3694", "level": "2", "desc": "Manufacturing of games and toys" }, { "code": "5231", "level": "1", "desc": "Retail trade of pharmaceutical" }, { "code": "5232", "level": "2", "desc": "Retail trade of textile products in specialized establishments" }, { "code": "5233", "level": "2", "desc": "Retail trade of clothing and accessories in specialized establishments" }, { "code": "5239", "level": "2", "desc": "Retail trade of new domestic consumer products nec in specialized establishments" }, { "code": "7495", "level": "2", "desc": "Packaging activities" }, { "code": "9222", "level": "2", "desc": "Other sports activities" }, { "code": "9231", "level": "2", "desc": "Library and archive activities" }, { "code": "9233", "level": "2", "desc": "Botanical and zoological gardens and national park activities" }, { "code": "9249", "level": "2", "desc": "Other recreational activities" }, { "code": "6230", "level": "2", "desc": "Space transport" }, { "code": "1554", "level": "2", "desc": "Water and soft drinks" }, { "code": "6512", "level": "1", "desc": "Banking activities" }, { "code": "6711", "level": "2", "desc": "Administration of financial markets" }, { "code": "112", "level": "2", "desc": "Specialized production of cut flowers and nursery products" }, { "code": "113", "level": "2", "desc": "Specialized production of bananas and plantains" }, { "code": "1541", "level": "2", "desc": "Manufacturing of grain mill products" }, { "code": "1542", "level": "2", "desc": "Manufacturing of starches and starch products" }, { "code": "111", "level": "1", "desc": "Specialized coffee production" }, { "code": "114", "level": "1", "desc": "Specialized sugarcane production" }, { "code": "115", "level": "1", "desc": "Specialized production of cereals and oilseeds" }, { "code": "116", "level": "1", "desc": "Specialized production of vegetables and legumes" }, { "code": "117", "level": "1", "desc": "Specialized production of fruits (except bananas)" }, { "code": "118", "level": "1", "desc": "Specialized production of other crops nec" }, { "code": "119", "level": "1", "desc": "Agricultural production in non-specialized units" }, { "code": "123", "level": "1", "desc": "Specialized raising of poultry" }, { "code": "124", "level": "1", "desc": "Specialized raising of sheep" }, { "code": "125", "level": "1", "desc": "Specialized raising of other animals nec and obtaining their products" }, { "code": "129", "level": "1", "desc": "Non-specialized livestock activity" }, { "code": "140", "level": "1", "desc": "Agricultural and livestock service activities" }, { "code": "150", "level": "1", "desc": "Hunting" }, { "code": "201", "level": "1", "desc": "Silviculture and wood extraction" }, { "code": "202", "level": "1", "desc": "Service activities related to silviculture and wood extraction" }, { "code": "6511", "level": "1", "desc": "Central banking" }, { "code": "9500", "level": "1", "desc": "Activities of private households as employers of domestic staff" }, { "code": "6220", "level": "1", "desc": "Non-scheduled air transport" }, { "code": "1511", "level": "1", "desc": "Production" }, { "code": "1512", "level": "1", "desc": "Processing and preservation of fish and fish products" }, { "code": "1513", "level": "1", "desc": "Cold meats / Deli meats" }, { "code": "1514", "level": "1", "desc": "Animal fats" }, { "code": "1520", "level": "1", "desc": "Fish" }, { "code": "1531", "level": "1", "desc": "Starches" }, { "code": "1532", "level": "1", "desc": "Animal feed" }, { "code": "1533", "level": "1", "desc": "Other food products" }, { "code": "1543", "level": "1", "desc": "Manufacturing of prepared animal feeds" }, { "code": "1544", "level": "1", "desc": "Cocoa and chocolate" }, { "code": "1549", "level": "1", "desc": "Other food products nec" }, { "code": "1711", "level": "1", "desc": "Textile yarn spinning" }, { "code": "1721", "level": "1", "desc": "Woven fabrics" }, { "code": "1730", "level": "1", "desc": "Finishing of textile products not produced in the same production unit" }, { "code": "1820", "level": "1", "desc": "Tanning and dyeing of fur; manufacturing of fur articles" }, { "code": "1911", "level": "1", "desc": "Leather tanning" }, { "code": "1920", "level": "1", "desc": "Footwear" }, { "code": "2010", "level": "1", "desc": "Sawing" }, { "code": "2021", "level": "1", "desc": "Wood veneers and sheets" }, { "code": "2022", "level": "1", "desc": "Wood construction products" }, { "code": "2023", "level": "1", "desc": "Wood containers" }, { "code": "2029", "level": "1", "desc": "Other wood products" }, { "code": "2101", "level": "1", "desc": "Manufacturing of pulp" }, { "code": "2102", "level": "1", "desc": "Manufacturing of corrugated paper" }, { "code": "2109", "level": "1", "desc": "Manufacturing of other articles of paper and paperboard" }, { "code": "2219", "level": "1", "desc": "Other publishing activities" }, { "code": "2220", "level": "1", "desc": "Printing activities" }, { "code": "2230", "level": "1", "desc": "Service activities related to printing" }, { "code": "2413", "level": "1", "desc": "Manufacturing of plastics in primary forms" }, { "code": "2511", "level": "1", "desc": "Manufacturing of rubber tires and tubes" }, { "code": "2519", "level": "1", "desc": "Manufacturing of other rubber products nec" }, { "code": "2520", "level": "1", "desc": "Plastics products" }, { "code": "2610", "level": "1", "desc": "Manufacturing of glass and glass products" }, { "code": "2691", "level": "1", "desc": "Manufacturing of non-refractory ceramic products for non-structural use" }, { "code": "2692", "level": "1", "desc": "Manufacturing of refractory ceramic products" }, { "code": "2693", "level": "1", "desc": "Manufacturing of non-refractory clay and ceramic products for structural use" }, { "code": "2694", "level": "1", "desc": "Manufacturing of cement" }, { "code": "2695", "level": "1", "desc": "Manufacturing of articles of concrete" }, { "code": "2696", "level": "1", "desc": "Cutting" }, { "code": "2699", "level": "1", "desc": "Manufacturing of other non-metallic mineral products nec" }, { "code": "2811", "level": "1", "desc": "Manufacturing of structural metal products" }, { "code": "2812", "level": "1", "desc": "Manufacturing of tanks" }, { "code": "2813", "level": "1", "desc": "Manufacturing of steam generators" }, { "code": "2891", "level": "1", "desc": "Forging" }]
+                    ;
+
+                const I18N = {
+                    en: {
+                        "app_title": "Risk Calculator", "btn_reset": "Reset", "sec1": "Context", "lbl_ent": "Entity Name", "ph_ent": "Legal Name", "lbl_ana": "Analyst ID", "ph_ana": "Full Name",
+                        "lbl_prod": "Product", "lbl_vol": "Volume USD", "sec2": "Geography & Economy", "lbl_inc": "Inc. Jurisdiction", "ph_inc": "Choose country...", "ph_search": "Search...",
+                        "lbl_ops": "Ops Jurisdictions", "ph_ops": "Add footprint...", "lbl_ciiu": "Economic Activity", "ph_ciiu": "Search CIIU...", "sec3": "Screening",
+                        "lbl_ent_scr": "Entity Screening", "lbl_stk_scr": "Stakeholder Screening", "opt_no_hits": "No Hits", "opt_pep": "PEP / Adverse", "opt_sanctions": "Sanctions Hit",
+                        "sec4_factors": "Risk Factors", "lbl_k4": "Ownership Complexity", "opt_k4_1": "1 Layer", "opt_k4_2": "2-5 Layers", "opt_k4_3": "> 5 Layers",
+                        "lbl_k5": "SOF Capacity", "opt_sof_1": "100% or more", "opt_sof_2": "Less than 100%", "opt_sof_3": "Third Party Funds",
+                        "lbl_k12": "Compliance Maturity", "opt_k12_1": "Regulated", "opt_k12_2": "Program In Place", "opt_k12_3": "No Program", "opt_k12_4": "Not Necessary",
+                        "sec5": "Modifiers", "mod_kycaas": "KYCaaS", "tt_kycaas": "Validated flow (+10).", "mod_com": "Commissioner", "tt_com": "Referral (+6).",
+                        "mod_fi": "Fin. Institution", "mod_ah": "Override to High (72).",
+                        "res_title": "Assessment Hub", "res_empty": "Awaiting vector data...", "btn_det": "Show Logic", "btn_print": "Download Certificate",
+                        "r_block": "PROHIBITED", "r_low": "LOW RISK", "r_med": "MEDIUM RISK", "r_hi": "HIGH RISK",
+                        "msg_block": "High-risk triggers identified.", "msg_ah": "Procedural high risk applied."
+                    },
+                    es: {
+                        "app_title": "Calculadora de Riesgo", "btn_reset": "Reiniciar", "sec1": "Contexto", "lbl_ent": "Nombre Entidad", "ph_ent": "Nombre Legal", "lbl_ana": "Analista ID", "ph_ana": "Nombre Empleado",
+                        "lbl_prod": "Producto", "lbl_vol": "Volumen USD", "sec2": "Geografía y Economía", "lbl_inc": "Jur. Incorporación", "ph_inc": "Elegir país...", "ph_search": "Buscar...",
+                        "lbl_ops": "Jur. Operación", "ph_ops": "Añadir países...", "lbl_ciiu": "Actividad Económica", "ph_ciiu": "Buscar CIIU...", "sec3": "Screening",
+                        "lbl_ent_scr": "Screening Entidad", "lbl_stk_scr": "Screening Stakeholders", "opt_no_hits": "Sin Hallazgos", "opt_pep": "PEP / Adverso", "opt_sanctions": "Sanciones",
+                        "sec4_factors": "Factores de Riesgo", "lbl_k4": "Complejidad Propiedad", "opt_k4_1": "1 Capa", "opt_k4_2": "2-5 Capas", "opt_k4_3": "> 5 Capas",
+                        "lbl_k5": "Capacidad SOF", "opt_sof_1": "100% o más", "opt_sof_2": "Menos del 100%", "opt_sof_3": "Terceros",
+                        "lbl_k12": "Madurez Compliance", "opt_k12_1": "Regulado", "opt_k12_2": "Programa en lugar", "opt_k12_3": "Sin Programa", "opt_k12_4": "No necesario",
+                        "sec5": "Modificadores", "mod_kycaas": "KYCaaS", "tt_kycaas": "Validación externa (+10).", "mod_com": "Comisionista", "tt_com": "Relación referido (+6).",
+                        "mod_fi": "Inst. Financiera", "mod_ah": "Forzar Riesgo Alto (72).",
+                        "res_title": "Centro de Evaluación", "res_empty": "Esperando datos...", "btn_det": "Ver Lógica", "btn_print": "Bajar Certificado",
+                        "r_block": "PROHIBIDO", "r_low": "RIESGO BAJO", "r_med": "RIESGO MEDIO", "r_hi": "RIESGO ALTO",
+                        "msg_block": "Hallazgos de alto riesgo.", "msg_ah": "Riesgo elevado manual (min 72)."
+                    },
+                    pt: {
+                        "app_title": "Calculadora de Risco", "btn_reset": "Redefinir", "sec1": "Contexto", "lbl_ent": "Nome Entidade", "ph_ent": "Nome Legal", "lbl_ana": "Analista ID", "ph_ana": "Nome Analista",
+                        "lbl_prod": "Produto", "lbl_vol": "Volume USD", "sec2": "Geografia e Economia", "lbl_inc": "Jur. Incorporação", "ph_inc": "Escolher país...", "ph_search": "Buscar...",
+                        "lbl_ops": "Jur. Operação", "ph_ops": "Add países...", "lbl_ciiu": "Atividade Econômica", "ph_ciiu": "Buscar CIIU...", "sec3": "Screening",
+                        "lbl_ent_scr": "Screening Entidade", "lbl_stk_scr": "Screening Stakeholders", "opt_no_hits": "Sem Achados", "opt_pep": "PEP / Adversa", "opt_sanctions": "Sanções",
+                        "sec4_factors": "Fatores de Risco", "lbl_k4": "Complexidade Prop.", "opt_k4_1": "1 Camada", "opt_k4_2": "2-5 Camadas", "opt_k4_3": "> 5 Camadas",
+                        "lbl_k5": "Capacidade SOF", "opt_sof_1": "100% ou mais", "opt_sof_2": "Menos de 100%", "opt_sof_3": "Terceiros",
+                        "lbl_k12": "Maturidade Compliance", "opt_k12_1": "Regulado", "opt_k12_2": "Programa em vigor", "opt_k12_3": "Sem Programa", "opt_k12_4": "Não necessário",
+                        "sec5": "Modificadores", "mod_kycaas": "KYCaaS", "tt_kycaas": "Validação externa (+10).", "mod_com": "Comissionista", "tt_com": "Relacionamento referido (+6).",
+                        "mod_fi": "Inst. Financeira", "mod_ah": "Forçar Risco Alto (72).",
+                        "res_title": "Hub de Avaliação", "res_empty": "Pendendo dados...", "btn_det": "Ver Lógica", "btn_print": "Baixar Certificado",
+                        "r_block": "PROIBIDO", "r_low": "RISCO BAIXO", "r_med": "RISCO MÉDIO", "r_hi": "RISCO ALTO",
+                        "msg_block": "Triggers bloqueados identificados.", "msg_ah": "Risco elevado manual (min 72)."
+                    }
+                };
+
+                const STATE = {
+                    lang: 'en', theme: 'dark',
+                    inc: null, ops: [], ciiu: null,
+                    prods: {},   // multi-select: { onoff: 90, stable: 55, global: 20 }
+                    rad: {
+                        vol: { v: null, pts: 0 },
+                        esrc: { v: null, pts: 0 }, k10: { v: null, pts: 0 },
+                        k4: { v: null, pts: 0 }, k5: { v: null, pts: 0 }, k12: { v: null, pts: 0 }
+                    },
+                    mods: { kyc: false, com: false },
+                    autoHigh: false,
+                    bdOpen: false
+                };
+
+                function setLang(l) {
+                    STATE.lang = l;
+                    document.querySelectorAll('.lang-switcher button').forEach(b => b.classList.toggle('active', b.id === 'ln-' + l));
+                    document.querySelectorAll('[data-i18n]').forEach(el => { el.innerText = I18N[l][el.getAttribute('data-i18n')]; });
+                    document.querySelectorAll('[data-ph]').forEach(el => { el.placeholder = I18N[l][el.getAttribute('data-ph')]; });
+                    calc();
+                }
+
+                function toggleTheme() {
+                    STATE.theme = STATE.theme === 'dark' ? 'light' : 'dark';
+                    document.body.setAttribute('data-theme', STATE.theme);
+                    document.getElementById('theme-icon').innerText = STATE.theme === 'dark' ? '🌙' : '☀️';
+                }
+
+                function toggleBD() {
+                    STATE.bdOpen = !STATE.bdOpen;
+                    document.getElementById('ui-breakdown').classList.toggle('open', STATE.bdOpen);
+                }
+
+                function setR(el, group, val, pts) {
+                    STATE.rad[group] = { v: val, pts: pts };
+                    document.querySelectorAll(`#rad-${group} .radio-card`).forEach(item => item.classList.remove('active'));
+                    el.classList.add('active');
+                    calc();
+                }
+
+                function toggleProd(el, id, pts) {
+                    if (STATE.prods[id]) {
+                        delete STATE.prods[id];
+                        el.classList.remove('active');
+                    } else {
+                        STATE.prods[id] = pts;
+                        el.classList.add('active');
+                    }
+                    calc();
+                }
+
+                function toggleM(el, id) {
+                    STATE.mods[id] = !STATE.mods[id];
+                    el.classList.toggle('active', STATE.mods[id]);
+                    calc();
+                }
+
+                function toggleAH(el, id) {
+                    el.classList.toggle('active');
+                    STATE.autoHigh = el.classList.contains('active');
+                    calc();
+                }
+
+                let cmdActiveType = null;
+                function openCmd(type) {
+                    cmdActiveType = type;
+                    const pal = document.getElementById('cmd-palette');
+                    const inp = document.getElementById('cmd-input');
+                    pal.style.display = 'flex'; inp.value = ''; inp.focus();
+                    searchCmd('');
+                }
+
+                document.getElementById('cmd-palette').addEventListener('mousedown', e => {
+                    if (e.target === document.getElementById('cmd-palette')) document.getElementById('cmd-palette').style.display = 'none';
+                });
+                document.getElementById('cmd-input').addEventListener('input', e => searchCmd(e.target.value));
+
+                function searchCmd(q) {
+                    const query = q.toLowerCase();
+                    const resEl = document.getElementById('cmd-res'); resEl.innerHTML = '';
+                    if (cmdActiveType === 'inc' || cmdActiveType === 'ops') {
+                        const hits = Object.keys(DB_COUNTRIES).filter(k => k.toLowerCase().includes(query)).slice(0, 15);
+                        hits.forEach(k => {
+                            const item = document.createElement('div'); item.className = 'cmd-item';
+                            item.innerHTML = `<div class="c-tit">${k}</div><div class="c-sub">${DB_COUNTRIES[k].tier}</div>`;
+                            item.onclick = () => selectCmd(k);
+                            resEl.appendChild(item);
+                        });
+                    } else {
+                        const hits = DB_CIIU.filter(i => i.code.toLowerCase().includes(query) || i.desc.toLowerCase().includes(query)).slice(0, 15);
+                        hits.forEach(i => {
+                            const item = document.createElement('div'); item.className = 'cmd-item';
+                            item.innerHTML = `<div class="c-tit">${i.desc}</div><div class="c-sub">${i.code}</div>`;
+                            item.onclick = () => selectCmd(i);
+                            resEl.appendChild(item);
+                        });
+                    }
+                }
+
+                function selectCmd(val) {
+                    document.getElementById('cmd-palette').style.display = 'none';
+                    if (cmdActiveType === 'inc') {
+                        STATE.inc = { ...DB_COUNTRIES[val], name: val };
+                        renderIncTag();
+                    } else if (cmdActiveType === 'ops') {
+                        if (!STATE.ops.find(x => x.name === val)) { STATE.ops.push({ ...DB_COUNTRIES[val], name: val }); renderOpsTags(); }
+                    } else if (cmdActiveType === 'ciiu') {
+                        STATE.ciiu = val;
+                        document.getElementById('txt-ciiu').innerHTML = `<span style="color:var(--text-main); font-weight:800">${val.code} - ${val.desc}</span>`;
+                    }
+                    calc();
+                }
+
+                function getRiskClass(pts) { return pts >= 72 ? 'high' : (pts >= 40 ? 'med' : 'low'); }
+
+                function renderIncTag() {
+                    const container = document.getElementById('tag-inc');
+                    container.innerHTML = `<div class="tag ${getRiskClass(STATE.inc.score)}">${STATE.inc.name}</div>`;
+                }
+
+                function renderOpsTags() {
+                    const container = document.getElementById('tags-ops');
+                    container.innerHTML = STATE.ops.map((o, i) => `<div class="tag ${getRiskClass(o.score)}">${o.name} <span class="close" onclick="delOps(${i}); event.stopPropagation();">✕</span></div>`).join('');
+                }
+
+                window.delOps = function (i) { STATE.ops.splice(i, 1); renderOpsTags(); calc(); }
+
+                function calc() {
+                    const bd = document.getElementById('ui-breakdown');
+                    const prodKeys = Object.keys(STATE.prods);
+                    const rdy = STATE.inc && STATE.ciiu && STATE.ops.length > 0 &&
+                        prodKeys.length > 0 && STATE.rad.vol.v && STATE.rad.esrc.v &&
+                        STATE.rad.k10.v && STATE.rad.k4.v && STATE.rad.k5.v && STATE.rad.k12.v;
+
+                    if (!rdy) {
+                        document.getElementById('ui-score').innerText = "--";
+                        document.getElementById('ui-badge').innerText = I18N[STATE.lang].res_empty;
+                        document.getElementById('ui-msg').innerText = I18N[STATE.lang].res_empty;
+                        bd.innerHTML = ''; return;
+                    }
+
+                    let totalPts = 0; let divisor = 0; let rows = [];
+                    let isBlocked = false;
+                    let isAH = STATE.autoHigh
+                        || STATE.rad.k10.v === 'pep'
+                        || STATE.rad.k4.v === '3'
+                        || STATE.rad.k5.v === '3'
+                        || STATE.rad.k12.v === '3'
+                        || (STATE.rad.vol.v === 'high' && STATE.rad.k5.v === '2');
+
+                    // Collect human-readable labels for auto-high triggers
+                    const ahTriggers = [];
+                    if (STATE.rad.k10.v === 'pep') ahTriggers.push('PEP / Adverse media hit on stakeholder');
+                    if (STATE.rad.k4.v === '3') ahTriggers.push('Ownership structure exceeds 5 layers');
+                    if (STATE.rad.k5.v === '3') ahTriggers.push('Third-party source of funds');
+                    if (STATE.rad.k12.v === '3') ahTriggers.push('No AML compliance program in place');
+                    if (STATE.rad.vol.v === 'high' && STATE.rad.k5.v === '2') ahTriggers.push('High volume (>$2M) with partial SOF coverage');
+                    if (STATE.autoHigh) ahTriggers.push('Manual override: Financial Institution / Arbitrator');
+
+                    const addW = (name, pts, w) => {
+                        const weighted = pts * w;
+                        totalPts += weighted; divisor += w;
+                        rows.push({ n: name, p: pts, w: w, m: `${pts} × ${w} = ${weighted}` });
+                    };
+
+                    addW("Incorporation", STATE.inc.score, 3);
+                    if (STATE.inc.blocked) isBlocked = true;
+
+                    const maxOps = Math.max(...STATE.ops.map(o => o.score));
+                    addW("Operations", maxOps, 2);
+                    if (STATE.ops.some(o => o.blocked)) isBlocked = true;
+
+                    const cLvl = STATE.ciiu.level;
+                    const cPts = cLvl === '1' ? 25 : (cLvl === '2' ? 60 : 100);
+                    addW("CIIU Cluster", cPts, 3);
+                    if (cLvl === 'BLOCK') isBlocked = true;
+
+                    // Product: average risk of all selected products
+                    const prodVals = Object.values(STATE.prods);
+                    const prodAvg = Math.round(prodVals.reduce((a, b) => a + b, 0) / prodVals.length);
+                    addW("VelaFi Product(s)", prodAvg, 5);
+                    addW("Monthly Volume", STATE.rad.vol.pts, 5);
+                    addW("Entity Screen", STATE.rad.esrc.pts, 5);
+                    addW("Stakeholder Screen", STATE.rad.k10.pts, 5);
+                    addW("Ownership Complexity", STATE.rad.k4.pts, 5);
+                    addW("SOF Capacity", STATE.rad.k5.pts, 5);
+                    addW("Compliance Maturity", STATE.rad.k12.pts, 5);
+
+                    let final = divisor > 0 ? (totalPts / divisor) : 0;
+                    if (final < 0) final = 0;
+                    // Tier-escalation modifiers: each one bumps up one level (LOW→MED, MED→HIGH)
+                    function escalateTier(f) {
+                        if (f < 40) return 50;       // LOW → MED
+                        if (f < 72) return 72;       // MED → HIGH
+                        return f;                   // already HIGH, no change
+                    }
+                    if (STATE.mods.kyc) final = escalateTier(final);
+                    if (STATE.mods.com) final = escalateTier(final);
+                    if ((isAH || STATE.autoHigh) && !isBlocked) final = Math.max(final, 72);
+                    if (final > 100) final = 100;
+                    final = Math.round(final);
+
+                    const dict = I18N[STATE.lang];
+                    const sc = document.getElementById('ui-score');
+                    const badge = document.getElementById('ui-badge');
+                    const circle = document.getElementById('ui-circle');
+                    const msg = document.getElementById('ui-msg');
+
+                    // Build breakdown
+                    if (isBlocked || STATE.rad.esrc.v === 'BLOCK' || STATE.rad.k10.v === 'BLOCK') {
+                        bd.innerHTML = `<div style="background:rgba(239,68,68,0.08); border:1px solid var(--high); border-radius:12px; padding:16px; color:var(--high); font-size:12px; font-weight:700;">
+                🚫 PROHIBITED — Sanctions block applied. Onboarding not permitted.</div>`;
+                    } else if (isAH && ahTriggers.length > 0) {
+                        bd.innerHTML = `<div style="background:rgba(245,158,11,0.08); border:1px solid var(--medium); border-radius:12px; padding:16px; margin-bottom:12px;">
+                <div style="font-size:11px; font-weight:800; color:var(--medium); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;">⚠️ Default to High Risk</div>
+                <ul style="font-size:11px; color:var(--text-muted); padding-left:16px; line-height:2;">${ahTriggers.map(t => '<li>' + t + '</li>').join('')}</ul>
+                <div style="font-size:10px; color:var(--text-muted); margin-top:8px;">Score floor enforced at 72 regardless of weighted average.</div>
+            </div>` +
+                            rows.map(r => `<div class="bk-row"><span class="bk-name">${r.n}</span><span class="bk-math">${r.m}</span><span class="bk-pts">${r.p}</span></div>`).join('');
+                    } else {
+                        bd.innerHTML = `<div style="font-size:10px; color:var(--text-muted); margin-bottom:10px;">Weighted avg: ${totalPts} ÷ ${divisor} = ${final}</div>` +
+                            rows.map(r => `<div class="bk-row"><span class="bk-name">${r.n}</span><span class="bk-math">${r.m}</span><span class="bk-pts">${r.p}</span></div>`).join('');
+                    }
+
+                    // Update score display
+                    if (isBlocked || STATE.rad.esrc.v === 'BLOCK' || STATE.rad.k10.v === 'BLOCK') {
+                        sc.innerText = "XX";
+                        badge.innerText = dict.r_block; badge.style.color = "var(--high)";
+                        circle.style.borderTopColor = "var(--high)";
+                        msg.innerText = dict.msg_block;
+                    } else {
+                        sc.innerText = final;
+                        if (final >= 72) {
+                            badge.innerText = dict.r_hi; badge.style.color = "var(--high)";
+                            circle.style.borderTopColor = "var(--high)";
+                        } else if (final >= 40) {
+                            badge.innerText = dict.r_med; badge.style.color = "var(--medium)";
+                            circle.style.borderTopColor = "var(--medium)";
+                        } else {
+                            badge.innerText = dict.r_low; badge.style.color = "var(--low)";
+                            circle.style.borderTopColor = "var(--low)";
+                        }
+                        msg.innerText = isAH ? dict.msg_ah : "Standard risk profile.";
+                    }
+                }
+
+                window.onload = () => setLang('en');
+
+                function printCertificate() {
+                    const entity = document.getElementById('inp-ent').value || 'N/A';
+                    const analyst = document.getElementById('inp-ana').value || 'N/A';
+                    const score = document.getElementById('ui-score').innerText;
+                    const badge = document.getElementById('ui-badge').innerText;
+                    const msg = document.getElementById('ui-msg').innerText;
+                    const date = new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+
+                    const badgeColor = badge.includes('HIGH') || badge.includes('ALTO') || badge.includes('ALTO') || badge.includes('PROHIB') ? '#ef4444' :
+                        badge.includes('MED') || badge.includes('MEDIO') ? '#f59e0b' : '#10b981';
+
+                    const inc = STATE.inc ? STATE.inc.name : '—';
+                    const ops = STATE.ops.length ? STATE.ops.map(o => o.name).join(', ') : '—';
+                    const ciiu = STATE.ciiu ? `${STATE.ciiu.code} – ${STATE.ciiu.desc}` : '—';
+
+                    const rows = [];
+                    if (STATE.inc) rows.push(['Incorporation', STATE.inc.score, 3]);
+                    if (STATE.ops.length) rows.push(['Operations', Math.max(...STATE.ops.map(o => o.score)), 2]);
+                    if (STATE.ciiu) { const l = STATE.ciiu.level; rows.push(['CIIU Cluster', l === '1' ? 25 : l === '2' ? 60 : 100, 3]); }
+                    if (STATE.rad.prod.v) rows.push(['VelaFi Product', STATE.rad.prod.pts, 2]);
+                    if (STATE.rad.vol.v) rows.push(['Monthly Volume', STATE.rad.vol.pts, 2]);
+                    if (STATE.rad.esrc.v) rows.push(['Entity Screening', STATE.rad.esrc.pts, 4]);
+                    if (STATE.rad.k10.v) rows.push(['Stakeholder Screening', STATE.rad.k10.pts, 4]);
+                    if (STATE.rad.k4.v) rows.push(['Ownership Complexity', STATE.rad.k4.pts, 2]);
+                    if (STATE.rad.k5.v) rows.push(['SOF Capacity', STATE.rad.k5.pts, 3]);
+                    if (STATE.rad.k12.v) rows.push(['Compliance Maturity', STATE.rad.k12.pts, 2]);
+
+                    const rowsHtml = rows.map(([n, p, w]) => `
+            <tr>
+                <td style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.07); color:#94a3b8">${n}</td>
+                <td style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.07); text-align:center; font-family:monospace; color:#f8fafc">${p}</td>
+                <td style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.07); text-align:center; color:#64748b">${w}</td>
+                <td style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.07); text-align:right; font-family:monospace; color:#00D084; font-weight:800">${p * w}</td>
+            </tr>`).join('');
+
+                    const logoSVG = `<svg viewBox="0 0 535 225" xmlns="http://www.w3.org/2000/svg" style="height:32px">
+            <path fill="#ffffff" d="M244.99,125c0-9.15-1.72-16.83-5.15-23.05-3.43-6.21-8.17-10.89-14.22-14.06-6.05-3.16-13.04-4.74-21-4.74s-15.12,1.66-21.5,4.99c-6.37,3.32-11.36,8.09-14.95,14.3-3.6,6.21-5.39,13.73-5.39,22.55h-.01s0,3.92,0,3.92c0,8.61,1.72,16,5.15,22.15,3.43,6.15,8.34,10.84,14.71,14.06,6.38,3.21,13.87,4.82,22.48,4.82,10.68,0,19.39-2.42,26.15-7.27,6.76-4.85,10.84-11.52,12.26-20.02h-21.41c-.98,3.16-2.92,5.72-5.8,7.68-2.88,1.96-6.62,2.94-11.19,2.94-5.77,0-10.51-1.88-14.22-5.64-3.71-3.76-5.56-9.18-5.56-16.26h59.66v-6.37h0ZM203.96,99.66c5.56,0,10.03,1.61,13.4,4.82,3.02,2.87,4.69,6.99,5.01,12.34h-36.97c.36-5.09,2.06-9.12,5.08-12.09,3.43-3.38,7.93-5.07,13.49-5.07Z"/>
+            <path fill="#ffffff" d="M253.4,167.99V56.84h22.72v111.15h-22.72Z"/>
+            <path fill="#ffffff" d="M349.7,91.25c-5.99-5.4-15.25-8.09-26.48-8.09s-20.27,2.51-27.14,7.52c-6.86,5.02-10.56,12.04-11.11,21.09h22.55c.33-4.03,1.75-7.03,4.25-8.99,2.5-1.96,5.72-2.94,10.3-2.94s8.04,1.14,10.38,3.43c2.34,2.29,3.51,5.56,3.51,9.81v2.98l-27.13,5.69c-4.36.88-8.45,2.27-12.26,4.17-3.81,1.91-6.89,4.47-9.23,7.68-2.34,3.21-3.51,7.33-3.51,12.34,0,7.08,2.38,12.86,7.11,17.33,4.74,4.47,11.58,6.7,20.52,6.7h-.02c7.95,0,14.38-1.8,19.29-5.4,2.9-2.13,5.19-4.75,6.86-7.87v11.3h21.09v-54.26c0-9.59-3-17.09-8.99-22.48h0ZM331.31,150.41c-3.1,2.89-7.1,4.34-12.01,4.34-3.7,0-6.73-.9-9.07-2.7-2.34-1.8-3.51-4.39-3.51-7.76,0-2.72.84-4.87,2.53-6.45,1.69-1.58,3.95-2.7,6.79-3.35l19.94-4.95v9.69c0,4.58-1.55,8.31-4.66,11.19h0Z"/>
+            <path fill="#ffffff" d="M369.03,167.99V56.84h76.33v19.29h-53.13v26.81h51.65v19.12h-51.65v45.93h-23.21,0Z"/>
+            <path fill="#ffffff" d="M478.1,56.84h-24.52v19.29h24.52v-19.29Z"/>
+            <path fill="#ffffff" d="M477.2,89.7h-22.72v78.29h22.72v-78.29Z"/>
+            <path fill="#00D084" d="M120.38,170.12l14.16-24.89-33.4-59.02-15.99-29.37h-28.24l15.99,29.37,47.49,83.91h0Z"/>
+            <path fill="#00D084" d="M137.49,76.06h35.31l10.61-19.05h-35.15l-10.77,19.05Z"/>
+            <path fill="#00D084" d="M116.09,113.85h35.64l10.61-19.05h-35.48l-10.78,19.05Z"/>
+        </svg>`;
+
+                    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>VelaFi KYB Certificate – ${entity}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+        <style>
+            @page { size: legal; margin: 0; }
+            * { margin:0; padding:0; box-sizing:border-box; }
+            body { font-family:'Inter',sans-serif; background:#030712; color:#f8fafc; -webkit-print-color-adjust:exact; print-color-adjust:exact; font-size:13px; }
+            .page { width:210mm; min-height:297mm; padding:14mm 16mm; background:#030712; position:relative; }
+            .cert-header { display:flex; justify-content:space-between; align-items:center; padding-bottom:24px; border-bottom:1px solid rgba(255,255,255,0.1); margin-bottom:32px; }
+            .cert-tagline { font-family:'Plus Jakarta Sans',sans-serif; font-size:11px; color:#00D084; font-weight:800; letter-spacing:2px; text-transform:uppercase; margin-top:6px; }
+            .cert-date { font-size:11px; color:#64748b; font-family:'JetBrains Mono',monospace; }
+            .cert-id { font-family:'JetBrains Mono',monospace; font-size:10px; color:#334155; margin-top:4px; }
+            .risk-hero { background:linear-gradient(135deg,rgba(0,208,132,0.05),rgba(15,23,42,0.8)); border:1px solid rgba(0,208,132,0.2); border-radius:20px; padding:32px; margin-bottom:28px; display:flex; align-items:center; gap:32px; }
+            .risk-score-num { font-family:'Plus Jakarta Sans',sans-serif; font-size:80px; font-weight:800; letter-spacing:-4px; line-height:1; }
+            .risk-level-badge { display:inline-block; font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:800; padding:8px 20px; border-radius:100px; border:2px solid; text-transform:uppercase; letter-spacing:2px; margin-bottom:8px; }
+            .risk-meta p { font-size:12px; color:#94a3b8; line-height:1.6; }
+            .section-h { font-family:'Plus Jakarta Sans',sans-serif; font-size:10px; color:#00D084; font-weight:800; letter-spacing:2.5px; text-transform:uppercase; margin-bottom:16px; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.06); }
+            .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:28px; }
+            .info-block { background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:16px; }
+            .info-block .ib-label { font-size:10px; color:#64748b; font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
+            .info-block .ib-val { font-size:14px; color:#f8fafc; font-weight:600; }
+            table { width:100%; border-collapse:collapse; margin-bottom:28px; }
+            thead th { font-size:10px; color:#64748b; font-weight:700; text-transform:uppercase; letter-spacing:1px; padding-bottom:10px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.1); }
+            thead th:nth-child(2), thead th:nth-child(3), thead th:nth-child(4) { text-align:right; }
+            .cert-footer { position:absolute; bottom:14mm; left:16mm; right:16mm; display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:12px; }
+            .cert-footer-note { font-size:9px; color:#334155; max-width:70%; line-height:1.5; }
+            .cert-footer-brand { font-family:'Plus Jakarta Sans',sans-serif; font-size:9px; color:#334155; font-weight:800; text-align:right; }
+        </style></head><body><div class="page">
+            <div class="cert-header">
+                <div>${logoSVG}<div class="cert-tagline">KYB Risk Certificate</div></div>
+                <div style="text-align:right"><div class="cert-date">${date}</div><div class="cert-id">REF: VF-KYB-${Date.now().toString(36).toUpperCase()}</div></div>
+            </div>
+            <div class="risk-hero">
+                <div class="risk-score-num" style="color:${badgeColor}">${score}</div>
+                <div class="risk-meta">
+                    <div class="risk-level-badge" style="color:${badgeColor}; border-color:${badgeColor}; background:${badgeColor}22">${badge}</div>
+                    <p>${msg}</p>
+                    <p style="margin-top:8px; font-size:11px; color:#64748b">Analyst: ${analyst}</p>
+                </div>
+            </div>
+            <div class="section-h">Entity Information</div>
+            <div class="info-grid">
+                <div class="info-block"><div class="ib-label">Legal Entity</div><div class="ib-val">${entity}</div></div>
+                <div class="info-block"><div class="ib-label">Inc. Jurisdiction</div><div class="ib-val">${inc}</div></div>
+                <div class="info-block" style="grid-column:span 2"><div class="ib-label">Operational Footprint</div><div class="ib-val">${ops}</div></div>
+                <div class="info-block" style="grid-column:span 2"><div class="ib-label">Economic Activity (CIIU)</div><div class="ib-val">${ciiu}</div></div>
+            </div>
+            <div class="section-h">Risk Vector Breakdown</div>
+            <table><thead><tr><th>Factor</th><th style="text-align:right">Score</th><th style="text-align:right">Weight</th><th style="text-align:right">Weighted</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+            <div class="cert-footer">
+                <div class="cert-footer-note">This document is a risk assessment certificate generated by the VelaFi KYB Risk Calculator. It reflects a point-in-time evaluation and must be validated by a certified compliance officer before any onboarding decision is made.</div>
+                <div class="cert-footer-brand">VelaFi<br>Compliance Intelligence</div>
+            </div>
+        </div><script>window.onload=()=>window.print();<\/script></body></html>`;
+
+                    const w = window.open('', '_blank', 'width=900,height=1100');
+                    w.document.write(html);
+                    w.document.close();
+                }
+            </script>
+</body>
+
+</html>
