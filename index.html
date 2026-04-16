@@ -78,21 +78,19 @@
         }
 
         .logo-svg {
-            height: 28px;
+            height: 50px;
             width: auto;
         }
 
-        .logo-path {
+        .logo-path,
+        .logo-mark {
             fill: #ffffff;
             transition: fill 0.3s;
         }
 
-        [data-theme="light"] .logo-path {
+        [data-theme="light"] .logo-path,
+        [data-theme="light"] .logo-mark {
             fill: #000000;
-        }
-
-        .logo-mark {
-            fill: #00D084 !important;
         }
 
         .header-actions {
@@ -1143,16 +1141,16 @@
                         rows.push({ n: name, p: pts, w: w, m: `${pts} × ${w} = ${weighted}` });
                     };
 
-                    addW("Incorporation", STATE.inc.score, 3);
+                    addW("Incorporation", STATE.inc.score, 5);
                     if (STATE.inc.blocked) isBlocked = true;
 
                     const maxOps = Math.max(...STATE.ops.map(o => o.score));
-                    addW("Operations", maxOps, 2);
+                    addW("Operations", maxOps, 5);
                     if (STATE.ops.some(o => o.blocked)) isBlocked = true;
 
                     const cLvl = STATE.ciiu.level;
                     const cPts = cLvl === '1' ? 25 : (cLvl === '2' ? 60 : 100);
-                    addW("CIIU Cluster", cPts, 3);
+                    addW("CIIU Cluster", cPts, 5);
                     if (cLvl === 'BLOCK') isBlocked = true;
 
                     // Product: average risk of all selected products
@@ -1242,16 +1240,20 @@
                     const ciiu = STATE.ciiu ? `${STATE.ciiu.code} – ${STATE.ciiu.desc}` : '—';
 
                     const rows = [];
-                    if (STATE.inc) rows.push(['Incorporation', STATE.inc.score, 3]);
-                    if (STATE.ops.length) rows.push(['Operations', Math.max(...STATE.ops.map(o => o.score)), 2]);
-                    if (STATE.ciiu) { const l = STATE.ciiu.level; rows.push(['CIIU Cluster', l === '1' ? 25 : l === '2' ? 60 : 100, 3]); }
-                    if (STATE.rad.prod.v) rows.push(['VelaFi Product', STATE.rad.prod.pts, 2]);
-                    if (STATE.rad.vol.v) rows.push(['Monthly Volume', STATE.rad.vol.pts, 2]);
-                    if (STATE.rad.esrc.v) rows.push(['Entity Screening', STATE.rad.esrc.pts, 4]);
-                    if (STATE.rad.k10.v) rows.push(['Stakeholder Screening', STATE.rad.k10.pts, 4]);
-                    if (STATE.rad.k4.v) rows.push(['Ownership Complexity', STATE.rad.k4.pts, 2]);
-                    if (STATE.rad.k5.v) rows.push(['SOF Capacity', STATE.rad.k5.pts, 3]);
-                    if (STATE.rad.k12.v) rows.push(['Compliance Maturity', STATE.rad.k12.pts, 2]);
+                    if (STATE.inc) rows.push(['Incorporation', STATE.inc.score, 5]);
+                    if (STATE.ops.length) rows.push(['Operations', Math.max(...STATE.ops.map(o => o.score)), 5]);
+                    if (STATE.ciiu) { const l = STATE.ciiu.level; rows.push(['CIIU Cluster', l === '1' ? 25 : l === '2' ? 60 : 100, 5]); }
+                    if (Object.keys(STATE.prods).length) {
+                        const prodVals = Object.values(STATE.prods);
+                        const prodAvg = Math.round(prodVals.reduce((a, b) => a + b, 0) / prodVals.length);
+                        rows.push(['VelaFi Product', prodAvg, 5]);
+                    }
+                    if (STATE.rad.vol.v) rows.push(['Monthly Volume', STATE.rad.vol.pts, 5]);
+                    if (STATE.rad.esrc.v) rows.push(['Entity Screening', STATE.rad.esrc.pts, 5]);
+                    if (STATE.rad.k10.v) rows.push(['Stakeholder Screening', STATE.rad.k10.pts, 5]);
+                    if (STATE.rad.k4.v) rows.push(['Ownership Complexity', STATE.rad.k4.pts, 5]);
+                    if (STATE.rad.k5.v) rows.push(['SOF Capacity', STATE.rad.k5.pts, 5]);
+                    if (STATE.rad.k12.v) rows.push(['Compliance Maturity', STATE.rad.k12.pts, 5]);
 
                     const rowsHtml = rows.map(([n, p, w]) => `
             <tr>
